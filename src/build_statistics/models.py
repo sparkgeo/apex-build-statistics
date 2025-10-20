@@ -1,0 +1,47 @@
+from enum import Enum
+
+from pandas import DataFrame
+from pydantic_core import Url
+
+
+class VisualizationHint(str, Enum):
+    UNKNOWN = "unknown"
+    CATEGORISED = "categorised"
+    CONTINUOUS = "continuous"
+    HISTOGRAM = "histogram"
+
+
+class CoverageRegistryBase(type):
+    REGISTRY = {}
+
+    def __new__(cls, name, bases, attrs):
+        # instantiate a new type corresponding to the type of class being defined
+        # this is currently RegisterBase but in child classes will be the child class
+        new_cls = type.__new__(cls, name, bases, attrs)
+
+        # Ignore the Boundary base class.
+        if (
+            hasattr(new_cls, "registry_key")
+            and getattr(new_cls, "registry_key") is not None
+        ):
+            key = getattr(new_cls, "registry_key")
+            cls.REGISTRY[key] = new_cls
+
+        return new_cls
+
+    @classmethod
+    def get_registry(cls):
+        return dict(cls.REGISTRY)
+
+
+class BaseCoverageClass(metaclass=CoverageRegistryBase):
+    urls: list[Url]
+    registry_key: str = None
+    columns: list[str] = None
+    visualization_hint: VisualizationHint = VisualizationHint.UNKNOWN
+
+    def get_tile_keys(self, df: DataFrame):
+        raise NotImplementedError
+
+
+from .coverages import *  # noqa
