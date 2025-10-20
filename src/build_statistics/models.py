@@ -3,6 +3,8 @@ from enum import Enum
 from pandas import DataFrame
 from pydantic_core import Url
 
+type bounds = tuple[float, float, float, float]
+
 
 class VisualizationHint(str, Enum):
     UNKNOWN = "unknown"
@@ -40,7 +42,7 @@ class BaseCoverageClass(metaclass=CoverageRegistryBase):
     columns: list[str] = None
     visualization_hint: VisualizationHint = VisualizationHint.UNKNOWN
 
-    def get_tile_keys(self, df: DataFrame):
+    def get_tile_keys(self, df: DataFrame) -> list:
         raise NotImplementedError
 
 

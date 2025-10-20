@@ -1,1 +1,1 @@
-__all__ = ["worldsoils"]
+__all__ = ["worldsoils", "worldcover"]

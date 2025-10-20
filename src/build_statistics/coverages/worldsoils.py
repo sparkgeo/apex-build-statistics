@@ -1,10 +1,13 @@
+from urllib.parse import urlencode, urlunparse
+
 import numpy as np
 import urllib3
 from geopandas import GeoDataFrame
 from pandas import DataFrame
 from pydantic_core import Url
+from shapely import Polygon, box
 
-from build_statistics.models import BaseCoverageClass, VisualizationHint
+from build_statistics.models import BaseCoverageClass, VisualizationHint, bounds
 from build_statistics.utils import round_down, round_up
 
 # On 2025/05/21, world-soils's certificate was invalid.
@@ -13,7 +16,7 @@ units: str = "km²"
 # visualization_hint = VisualizationHint.HISTOGRAM
 
 
-def _get_2deg_cells(gdf: GeoDataFrame) -> list[tuple]:
+def _get_2deg_cells(gdf: GeoDataFrame) -> list[bounds]:
     """
     Extracts unique 2x2 degree cells from the geometric boundaries of a GeoDataFrame.
 
@@ -52,7 +55,6 @@ class WorldSoilsCoverage(BaseCoverageClass):
     def __init__(self, coverage: str):
         super().__init__()
         self._coverage = coverage
-        self._base_url = "https://gui.world-soils.com/mapserver/Europe"
 
         vmin: float = 0.0
         vmax: float = 3000.0
@@ -62,7 +64,7 @@ class WorldSoilsCoverage(BaseCoverageClass):
 
         self.columns = [f"{int(b)}" for b in right_labels]
 
-    def get_tile_keys(self, df: DataFrame):
+    def get_tile_keys(self, df: DataFrame) -> list[tuple[bounds, Url]]:
         polygons = df[df["apex:level"] == 0]
 
         cells = _get_2deg_cells(polygons)
@@ -80,26 +82,36 @@ class WorldSoilsCoverage(BaseCoverageClass):
                 "SUBSETTINGCRS": "http://www.opengis.net/def/crs/EPSG/0/4326",
                 "SUBSET": [f"long({cell[0]},{cell[2]})", f"lat({cell[1]},{cell[3]})"],
             }
-            params.append(param)
+            url = Url(
+                urlunparse(
+                    (
+                        "https",
+                        "gui.world-soils.com",
+                        "/mapserver/Europe",
+                        urlencode(param),
+                    )
+                )
+            )
+            params.append(url)
 
         return list(zip(cells, params))
 
 
-class WorldSoilsCoverage2018(WorldSoilsCoverage):
+class WorldSoils2018Coverage(WorldSoilsCoverage):
     registry_key = "world-soils-soc_0-5cm_mean_europe_2018-2020"
 
     def __init__(self):
         super().__init__("soc_0-5cm_mean_europe_2018-2020")
 
 
-class WorldSoilsCoverage2019(WorldSoilsCoverage):
+class WorldSoils2019Coverage(WorldSoilsCoverage):
     registry_key = "world-soils-soc_0-5cm_mean_europe_2019-2021"
 
     def __init__(self):
         super().__init__("soc_0-5cm_mean_europe_2019-2021")
 
 
-class WorldSoilsCoverage2020(WorldSoilsCoverage):
+class WorldSoils2020Coverage(WorldSoilsCoverage):
     registry_key = "world-soils-soc_0-5cm_mean_europe_2020-2022"
 
     def __init__(self):
