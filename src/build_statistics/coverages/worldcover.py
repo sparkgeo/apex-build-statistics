@@ -29,7 +29,7 @@ class WorldCoverCoverage(BaseCoverageClass):
             for tile_name in tile_names
         ]
 
-        cells = [tuple(row) for row in tile_index_df.bounds.to_numpy()]
+        cells = [tuple(row) for row in unique_tiles.bounds.to_numpy().tolist()]
 
         return list(zip(cells, tile_urls))  # noqa
 

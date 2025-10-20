@@ -5,7 +5,6 @@ import urllib3
 from geopandas import GeoDataFrame
 from pandas import DataFrame
 from pydantic_core import Url
-from shapely import Polygon, box
 
 from build_statistics.models import BaseCoverageClass, VisualizationHint, bounds
 from build_statistics.utils import round_down, round_up
@@ -82,16 +81,8 @@ class WorldSoilsCoverage(BaseCoverageClass):
                 "SUBSETTINGCRS": "http://www.opengis.net/def/crs/EPSG/0/4326",
                 "SUBSET": [f"long({cell[0]},{cell[2]})", f"lat({cell[1]},{cell[3]})"],
             }
-            url = Url(
-                urlunparse(
-                    (
-                        "https",
-                        "gui.world-soils.com",
-                        "/mapserver/Europe",
-                        urlencode(param),
-                    )
-                )
-            )
+            s = urlencode(param, doseq=True)
+            url = Url(f"https://gui.world-soils.com/mapserver/Europe?{s}")
             params.append(url)
 
         return list(zip(cells, params))
