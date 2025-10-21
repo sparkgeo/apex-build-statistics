@@ -1,5 +1,6 @@
 from enum import Enum
 
+import numpy as np
 from pandas import DataFrame
 from pydantic_core import Url
 
@@ -47,6 +48,14 @@ class BaseCoverageClass(metaclass=CoverageRegistryBase):
     num_bins: int = None
     v_min: float = None
     v_max: float = None
+    is_uniform: bool = False
+    bounds: bounds = None
+
+    def __init__(self):
+        # Are our bins uniform in width? If so it makes calculations quicker.
+        self.is_uniform = np.allclose(
+            np.diff(self.bin_edges), np.diff(self.bin_edges)[0]
+        )
 
     def get_tile_keys(self, df: DataFrame) -> list:
         raise NotImplementedError

@@ -21,9 +21,7 @@ class WorldCoverCoverage(BaseCoverageClass):
         100: "Moss and lichen",
     }
 
-    def __init__(self, coverage: str, prefix: str):
-        super().__init__()
-        self._coverage = coverage
+    def __init__(self, prefix: str):
         self._prefix = prefix
 
         self.v_min = 10.0
@@ -33,6 +31,8 @@ class WorldCoverCoverage(BaseCoverageClass):
         self.bin_labels = list(self.LAND_COVER_CLASSES.values())
         self.units: str = "km²"
         self.num_bins = len(self.bin_labels)
+
+        super().__init__()
 
     def get_tile_keys(self, df: DataFrame) -> list[tuple[bounds, Url]]:
         polygons = df[df["apex:level"] == 0]
@@ -51,6 +51,7 @@ class WorldCoverCoverage(BaseCoverageClass):
         ]
 
         cells = [tuple(row) for row in unique_tiles.bounds.to_numpy().tolist()]
+        self.bounds = unique_tiles.total_bounds.tolist()
 
         return list(zip(cells, tile_urls))  # noqa
 
@@ -59,15 +60,11 @@ class WorldCover2020Coverage(WorldCoverCoverage):
     registry_key = "esa_worldcover_2020"
 
     def __init__(self):
-        super().__init__(
-            "esa_worldcover_2020", "v100/2020/map/ESA_WorldCover_10m_2020_v100_"
-        )
+        super().__init__("v100/2020/map/ESA_WorldCover_10m_2020_v100_")
 
 
 class WorldCover2021Coverage(WorldCoverCoverage):
     registry_key = "esa_worldcover_2021"
 
     def __init__(self):
-        super().__init__(
-            "esa_worldcover_2021", "v200/2021/map/ESA_WorldCover_10m_2021_v200_"
-        )
+        super().__init__("v200/2021/map/ESA_WorldCover_10m_2021_v200_")

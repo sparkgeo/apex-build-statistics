@@ -16,7 +16,6 @@ class WorldSoilsCoverage(BaseCoverageClass):
     visualization_hint = VisualizationHint.HISTOGRAM
 
     def __init__(self, coverage: str):
-        super().__init__()
         self._coverage = coverage
 
         self.v_min = 0.0
@@ -25,6 +24,8 @@ class WorldSoilsCoverage(BaseCoverageClass):
         self.bin_edges = np.linspace(self.v_min, self.v_max, self.num_bins + 1).tolist()
         self.bin_labels = np.floor(self.bin_edges[1:]).astype(str).tolist()
         self.units: str = "km²"
+
+        super().__init__()
 
     def get_tile_keys(self, df: DataFrame) -> list[tuple[bounds, Url]]:
         polygons = df[df["apex:level"] == 0]
