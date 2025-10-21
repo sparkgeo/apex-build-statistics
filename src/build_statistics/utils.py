@@ -1,5 +1,42 @@
 import math
 
+from geopandas import GeoDataFrame
+
+from build_statistics.models import bounds
+
+
+def get_2deg_cells(gdf: GeoDataFrame) -> list[bounds]:
+    """
+    Extracts unique 2x2 degree cells from the geometric boundaries of a GeoDataFrame.
+
+    :param gdf:
+        A GeoDataFrame containing geometric data to be analyzed.
+    :return:
+        A list of tuples representing the unique 2x2 degree cells. Each tuple
+        is structured as (min_lon, min_lat, max_lon, max_lat).
+    """
+    cells = set()
+
+    for geom in gdf.geometry:
+        if geom.is_empty:
+            continue
+
+        minx, miny, maxx, maxy = geom.bounds
+
+        # Round bounding box to the nearest 2 degrees
+        min_lon = round_down(minx, 2)
+        max_lon = round_up(maxx, 2)
+        min_lat = round_down(miny, 2)
+        max_lat = round_up(maxy, 2)
+
+        # Generate 2x2 degree cells within the bounds
+        for lon in range(int(min_lon), int(max_lon), 2):
+            for lat in range(int(min_lat), int(max_lat), 2):
+                cell = (lon, lat, lon + 2, lat + 2)
+                cells.add(cell)
+
+    return list(cells)
+
 
 def round_down(val, base) -> float:
     """

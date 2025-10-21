@@ -39,8 +39,14 @@ class CoverageRegistryBase(type):
 class BaseCoverageClass(metaclass=CoverageRegistryBase):
     urls: list[Url]
     registry_key: str = None
-    columns: list[str] = None
     visualization_hint: VisualizationHint = VisualizationHint.UNKNOWN
+    no_data: float = None
+    units: str = None
+    bin_edges: list[float] = None
+    bin_labels: list[str] = None
+    num_bins: int = None
+    v_min: float = None
+    v_max: float = None
 
     def get_tile_keys(self, df: DataFrame) -> list:
         raise NotImplementedError

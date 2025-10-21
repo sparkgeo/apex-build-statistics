@@ -7,11 +7,32 @@ from build_statistics.models import BaseCoverageClass, VisualizationHint, bounds
 
 class WorldCoverCoverage(BaseCoverageClass):
     visualization_hint = VisualizationHint.CATEGORISED
+    LAND_COVER_CLASSES = {
+        10: "Tree cover",
+        20: "Shrubland",
+        30: "Grassland",
+        40: "Cropland",
+        50: "Built-up",
+        60: "Bare / sparse vegetation",
+        70: "Snow and ice",
+        80: "Permanent water bodies",
+        90: "Herbaceous wetland",
+        95: "Mangroves",
+        100: "Moss and lichen",
+    }
 
     def __init__(self, coverage: str, prefix: str):
         super().__init__()
         self._coverage = coverage
         self._prefix = prefix
+
+        self.v_min = 10.0
+        self.v_max = 101.0
+        self.bin_edges = list(self.LAND_COVER_CLASSES.keys())
+        self.bin_edges.append(101)
+        self.bin_labels = list(self.LAND_COVER_CLASSES.values())
+        self.units: str = "km²"
+        self.num_bins = len(self.bin_labels)
 
     def get_tile_keys(self, df: DataFrame) -> list[tuple[bounds, Url]]:
         polygons = df[df["apex:level"] == 0]

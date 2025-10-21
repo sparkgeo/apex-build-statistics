@@ -1,51 +1,15 @@
-from urllib.parse import urlencode, urlunparse
+from urllib.parse import urlencode
 
 import numpy as np
 import urllib3
-from geopandas import GeoDataFrame
 from pandas import DataFrame
 from pydantic_core import Url
 
 from build_statistics.models import BaseCoverageClass, VisualizationHint, bounds
-from build_statistics.utils import round_down, round_up
+from build_statistics.utils import get_2deg_cells
 
 # On 2025/05/21, world-soils's certificate was invalid.
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-units: str = "km²"
-# visualization_hint = VisualizationHint.HISTOGRAM
-
-
-def _get_2deg_cells(gdf: GeoDataFrame) -> list[bounds]:
-    """
-    Extracts unique 2x2 degree cells from the geometric boundaries of a GeoDataFrame.
-
-    :param gdf:
-        A GeoDataFrame containing geometric data to be analyzed.
-    :return:
-        A list of tuples representing the unique 2x2 degree cells. Each tuple
-        is structured as (min_lon, min_lat, max_lon, max_lat).
-    """
-    cells = set()
-
-    for geom in gdf.geometry:
-        if geom.is_empty:
-            continue
-
-        minx, miny, maxx, maxy = geom.bounds
-
-        # Round bounding box to the nearest 2 degrees
-        min_lon = round_down(minx, 2)
-        max_lon = round_up(maxx, 2)
-        min_lat = round_down(miny, 2)
-        max_lat = round_up(maxy, 2)
-
-        # Generate 2x2 degree cells within the bounds
-        for lon in range(int(min_lon), int(max_lon), 2):
-            for lat in range(int(min_lat), int(max_lat), 2):
-                cell = (lon, lat, lon + 2, lat + 2)
-                cells.add(cell)
-
-    return list(cells)
 
 
 class WorldSoilsCoverage(BaseCoverageClass):
@@ -55,18 +19,17 @@ class WorldSoilsCoverage(BaseCoverageClass):
         super().__init__()
         self._coverage = coverage
 
-        vmin: float = 0.0
-        vmax: float = 3000.0
-        num_bins: int = 75
-        bin_edges = np.linspace(vmin, vmax, num_bins + 1)
-        right_labels = np.floor(bin_edges[1:]).astype(int)
-
-        self.columns = [f"{int(b)}" for b in right_labels]
+        self.v_min = 0.0
+        self.v_max = 3000.0
+        self.num_bins = 75
+        self.bin_edges = np.linspace(self.v_min, self.v_max, self.num_bins + 1).tolist()
+        self.bin_labels = np.floor(self.bin_edges[1:]).astype(str).tolist()
+        self.units: str = "km²"
 
     def get_tile_keys(self, df: DataFrame) -> list[tuple[bounds, Url]]:
         polygons = df[df["apex:level"] == 0]
 
-        cells = _get_2deg_cells(polygons)
+        cells = get_2deg_cells(polygons)
         params = []
 
         for cell in cells:
