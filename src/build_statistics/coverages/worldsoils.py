@@ -1,12 +1,15 @@
 from urllib.parse import urlencode
 
 import numpy as np
+import rasterio
 import urllib3
 from pandas import DataFrame
 from pydantic_core import Url
+from rasterio import CRS
+from rasterio.warp import transform_bounds
 
-from build_statistics.models import BaseCoverageClass, VisualizationHint, bounds
-from build_statistics.utils import get_2deg_cells
+from build_statistics.models import BaseCoverageClass, Bounds, VisualizationHint
+from build_statistics.utils import build_cells_from_bounds, get_2deg_cells
 
 # On 2025/05/21, world-soils's certificate was invalid.
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -27,26 +30,33 @@ class WorldSoilsCoverage(BaseCoverageClass):
 
         super().__init__()
 
-    def get_tile_keys(self, df: DataFrame) -> list[tuple[bounds, Url]]:
+    def get_tile_keys(self, df: DataFrame) -> list[tuple[Bounds, Url]]:
         polygons = df[df["apex:level"] == 0]
 
         cells = get_2deg_cells(polygons)
         params = []
 
+        param = {
+            "SERVICE": "WCS",
+            "VERSION": "2.0.1",
+            "coverageid": self._coverage,
+            "FORMAT": "image/tiff",
+        }
+        s = urlencode(param, doseq=True)
+
+        url = Url(f"WCS:https://gui.world-soils.com/mapserver/Europe?{s}")
+        with rasterio.open(str(url)) as src:
+            # wgs84_bounds = transform_bounds(
+            #     src.crs, CRS.from_epsg(4326), *src.bounds, densify_pts=21
+            # )
+            # print(f"WGS84 bounds: {wgs84_bounds}")
+
+            cells = build_cells_from_bounds(
+                (src.bounds.left, src.bounds.right, src.bounds.bottom, src.bounds.top),
+                int(src.res[0] * 1024),
+            )
+
         for cell in cells:
-            param = {
-                "SERVICE": "WCS",
-                "VERSION": "2.0.1",
-                "REQUEST": "GetCoverage",
-                "COVERAGEID": self._coverage,
-                "FORMAT": "image/tiff",
-                "LAYERS": self._coverage,
-                "OUTPUTCRS": "http://www.opengis.net/def/crs/EPSG/0/4326",
-                "SUBSETTINGCRS": "http://www.opengis.net/def/crs/EPSG/0/4326",
-                "SUBSET": [f"long({cell[0]},{cell[2]})", f"lat({cell[1]},{cell[3]})"],
-            }
-            s = urlencode(param, doseq=True)
-            url = Url(f"https://gui.world-soils.com/mapserver/Europe?{s}")
             params.append(url)
 
         return list(zip(cells, params))

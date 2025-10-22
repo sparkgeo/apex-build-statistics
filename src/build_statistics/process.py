@@ -9,14 +9,13 @@ from pyproj import Geod
 from rasterio import DatasetReader, windows
 from rasterio.features import geometry_window, rasterize
 from rich.console import Console
-from rich.progress import MofNCompleteColumn, Progress
+from rich.progress import MofNCompleteColumn, Progress, TimeElapsedColumn
 from shapely import box
 
-from build_statistics.models import BaseCoverageClass
+from build_statistics.models import BaseCoverageClass, Bounds
 from build_statistics.spinner import background_spinner
 
 console = Console(stderr=True)
-geod = Geod(ellps="WGS84")
 
 
 def process(coverage_key: str, boundary_file: Path, output_path: Path) -> Path:
@@ -55,12 +54,15 @@ def process(coverage_key: str, boundary_file: Path, output_path: Path) -> Path:
     # boundary_df = gpd.GeoDataFrame(out.sort_index(), geometry="geometry", crs=boundary_df.crs)
 
     with Progress(
-        *Progress.get_default_columns(), MofNCompleteColumn(), console=console
+        *Progress.get_default_columns(),
+        TimeElapsedColumn(),
+        MofNCompleteColumn(),
+        console=console,
     ) as progress:
         tile_task = progress.add_task("Processing tiles", total=len(tiles))
 
         for cell, url in tiles:
-            _process_tile(url, boundary_df, coverage)
+            _process_tile(cell, url, boundary_df, coverage)
             progress.update(tile_task, advance=1)
 
     with background_spinner(text="Cleaning up"):
@@ -74,9 +76,11 @@ def process(coverage_key: str, boundary_file: Path, output_path: Path) -> Path:
     return file_name
 
 
-def _process_tile(url: Url, boundary_df: GeoDataFrame, coverage: BaseCoverageClass):
+def _process_tile(
+    cell: Bounds, url: Url, boundary_df: GeoDataFrame, coverage: BaseCoverageClass
+):
     with rasterio.open(str(url)) as raster_tile:
-        ds_bbox = box(*raster_tile.bounds)
+        ds_bbox = box(*cell)
 
         intersections = boundary_df[
             (boundary_df.geometry.intersects(ds_bbox))
@@ -96,16 +100,19 @@ def _process_tile(url: Url, boundary_df: GeoDataFrame, coverage: BaseCoverageCla
             console=console,
             transient=True,
         ) as sub_progress:
-            blocks = list(raster_tile.block_windows(1))
+            # Rasterio treats WCS-based sources as one big image, so we need to filter the blocks
+            # against the geometry.
+            blocks = [
+                block_window[1]
+                for block_window in raster_tile.block_windows(1)
+                if windows.intersect([block_window[1], geom_window])
+            ]
             sub_task = sub_progress.add_task("Processing subtile", total=len(blocks))
 
-            for _, block_window in blocks:
+            for block in blocks:
                 sub_progress.update(sub_task, advance=1)
 
-                if not windows.intersect([block_window, geom_window]):
-                    continue
-
-                window = block_window.intersection(geom_window)
+                window = block.intersection(geom_window)
                 _accumulate(
                     boundary_df,
                     intersections,
@@ -122,17 +129,33 @@ def _accumulate(
     tile_window: windows.Window,
     coverage: BaseCoverageClass,
 ):
+    geod = Geod(raster_tile.crs.to_proj4())
+
     bounds = windows.bounds(tile_window, raster_tile.transform)
     ds_bbox = box(*bounds)  # noqa - The signature of windows.bounds is incorrect in v1.4.3
     clipped_geoms = intersections_df.geometry.intersection(ds_bbox)
 
-    sub_area_km2 = np.array(
-        [
-            0.0 if g.is_empty else abs(geod.geometry_area_perimeter(g)[0]) / 1e6
-            for g in clipped_geoms
-        ],
-        dtype="float64",
-    )
+    if raster_tile.crs.is_geographic:
+        sub_area_km2 = np.array(
+            [
+                0.0 if g.is_empty else abs(geod.geometry_area_perimeter(g)[0]) / 1e6
+                for g in clipped_geoms
+            ],
+            dtype="float64",
+        )
+    else:
+        try:
+            to_m = raster_tile.crs.axis_info[0].unit_conversion_factor or 1.0
+        except AttributeError:
+            to_m = 1.0
+
+        sub_area_km2 = np.array(
+            [
+                0.0 if g.is_empty else abs(g.area) * (to_m**2) / 1e6
+                for g in clipped_geoms
+            ],
+            dtype="float64",
+        )
 
     arr = raster_tile.read(1, window=tile_window, masked=True)
 

@@ -2,7 +2,7 @@ import geopandas as gpd
 from pandas import DataFrame
 from pydantic_core import Url
 
-from build_statistics.models import BaseCoverageClass, VisualizationHint, bounds
+from build_statistics.models import BaseCoverageClass, Bounds, VisualizationHint
 
 
 class WorldCoverCoverage(BaseCoverageClass):
@@ -34,7 +34,7 @@ class WorldCoverCoverage(BaseCoverageClass):
 
         super().__init__()
 
-    def get_tile_keys(self, df: DataFrame) -> list[tuple[bounds, Url]]:
+    def get_tile_keys(self, df: DataFrame) -> list[tuple[Bounds, Url]]:
         polygons = df[df["apex:level"] == 0]
 
         tile_index_df = gpd.read_file(

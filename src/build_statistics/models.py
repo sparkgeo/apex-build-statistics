@@ -4,7 +4,7 @@ import numpy as np
 from pandas import DataFrame
 from pydantic_core import Url
 
-type bounds = tuple[float, float, float, float]
+type Bounds = tuple[float, float, float, float]
 
 
 class VisualizationHint(str, Enum):
@@ -49,7 +49,7 @@ class BaseCoverageClass(metaclass=CoverageRegistryBase):
     v_min: float = None
     v_max: float = None
     is_uniform: bool = False
-    bounds: bounds = None
+    bounds: Bounds = None
 
     def __init__(self):
         # Are our bins uniform in width? If so it makes calculations quicker.
