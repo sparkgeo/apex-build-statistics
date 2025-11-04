@@ -5,8 +5,6 @@ import rasterio
 import urllib3
 from pandas import DataFrame
 from pydantic_core import Url
-from rasterio import CRS
-from rasterio.warp import transform_bounds
 
 from build_statistics.models import BaseCoverageClass, Bounds, VisualizationHint
 from build_statistics.utils import build_cells_from_bounds, get_2deg_cells

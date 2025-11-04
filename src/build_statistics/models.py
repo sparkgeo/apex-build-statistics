@@ -2,7 +2,7 @@ from enum import Enum
 
 import numpy as np
 from pandas import DataFrame
-from pydantic import BaseModel, Field, field_serializer
+from pydantic import BaseModel, field_serializer
 from pydantic_core import Url
 
 type Bounds = tuple[float, float, float, float]
