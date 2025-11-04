@@ -18,7 +18,8 @@ dependencies = [
     "humanize~=4.13",
     "rich~=14.2",
     "rich-click~=1.9",
-    "rasterio[s3]~=1.4"
+    "rasterio[s3]~=1.4",
+    "GDAL==3.11.3"
 ]
 
 authors = [{ name = "John Donovan", email = "jdonovan@sparkgeo.com" }]

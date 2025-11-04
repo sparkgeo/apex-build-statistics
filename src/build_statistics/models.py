@@ -2,6 +2,7 @@ from enum import Enum
 
 import numpy as np
 from pandas import DataFrame
+from pydantic import BaseModel, Field, field_serializer
 from pydantic_core import Url
 
 type Bounds = tuple[float, float, float, float]
@@ -12,6 +13,21 @@ class VisualizationHint(str, Enum):
     CATEGORISED = "categorised"
     CONTINUOUS = "continuous"
     HISTOGRAM = "histogram"
+
+
+class MetadataOut(BaseModel):
+    identifierKey: str
+    nameKey: str
+    levelKey: str
+    childrenKey: str
+    attributeKeys: list[int]
+    units: str
+    visualizationHint: str
+
+    # FGB metadata fields can only be strings.
+    @field_serializer("attributeKeys")
+    def serialize_attribute_keys(self, keys, _):
+        return ",".join([str(v) for v in keys])
 
 
 class CoverageRegistryBase(type):

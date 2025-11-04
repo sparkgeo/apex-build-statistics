@@ -1,9 +1,11 @@
+import json
 from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
 import rasterio
 from geopandas import GeoDataFrame
+from osgeo import ogr
 from pydantic_core import Url
 from pyproj import Geod
 from rasterio import DatasetReader, windows
@@ -12,7 +14,7 @@ from rich.console import Console
 from rich.progress import MofNCompleteColumn, Progress, TimeElapsedColumn
 from shapely import box
 
-from build_statistics.models import BaseCoverageClass, Bounds
+from build_statistics.models import BaseCoverageClass, Bounds, MetadataOut
 from build_statistics.spinner import background_spinner
 
 console = Console(stderr=True)
@@ -20,10 +22,6 @@ console = Console(stderr=True)
 
 def process(coverage_key: str, boundary_file: Path, output_path: Path) -> Path:
     coverage: BaseCoverageClass = BaseCoverageClass.REGISTRY[coverage_key]()
-
-    file_name = output_path / Path(
-        ".".join(["stats", coverage_key, boundary_file.stem, "gpkg"])
-    )
 
     with background_spinner(text="Reading boundary dataset"):
         boundary_df = gpd.read_file(boundary_file)
@@ -70,8 +68,12 @@ def process(coverage_key: str, boundary_file: Path, output_path: Path) -> Path:
         boundary_df["Unknown"] = boundary_df["Unknown"].clip(lower=0.0)
         boundary_df.drop(columns=["touched"], axis=1, inplace=True)
 
+    file_name = output_path / Path(
+        ".".join(["stats", coverage_key, boundary_file.stem])
+    )
+
     with background_spinner(text="Writing dataset"):
-        boundary_df.to_file(file_name, driver="GPKG")
+        _output(boundary_df, coverage, file_name)
 
     return file_name
 
@@ -224,3 +226,62 @@ def _accumulate(
     boundary_df[coverage.bin_labels] = out
     boundary_df.loc[intersections_df.index, "touched"] = True
     boundary_df.loc[intersections_df.index, "Unknown"] -= sub_area_km2
+
+
+def _output(
+    df: GeoDataFrame, coverage: BaseCoverageClass, file_name: Path
+) -> list[Path]:
+    output_file_names = []
+
+    max_level = int(df["apex:level"].max() + 1)
+
+    for i in range(max_level):
+        level = df[df["apex:level"] == i]
+
+        # Generate spatial index.
+        if not level.has_sindex:
+            _ = level.sindex
+
+        level_file_name = file_name.with_suffix(
+            f".{''.join(df.crs.to_authority()).lower()}.level{i:02}.fgb"
+        )
+        level.to_file(level_file_name)
+        _write_metadata(df, coverage, level_file_name)
+
+        output_file_names.append(level_file_name)
+
+    return output_file_names
+
+
+def _write_metadata(df: GeoDataFrame, coverage: BaseCoverageClass, file_path: Path):
+    attribute_column_indices = []
+
+    src_ds = ogr.Open(file_path)
+    src_layer = src_ds.GetLayer()
+    defn = src_layer.GetLayerDefn()
+
+    for column in coverage.bin_labels:
+        column_index = defn.GetFieldIndex(column)
+        attribute_column_indices.append(column_index)
+
+    metadata_out = MetadataOut(
+        identifierKey="apex:id",
+        nameKey="apex:name",
+        levelKey="apex:level",
+        attributeKeys=attribute_column_indices,
+        childrenKey="apex:children",
+        units=coverage.units,
+        visualizationHint=coverage.visualization_hint,
+    )
+
+    # Overwrite the input file.
+    driver = ogr.GetDriverByName("FlatGeobuf")
+    dst_ds = driver.CreateDataSource(file_path)
+    dst_ds.CopyLayer(src_layer, src_layer.GetName())
+
+    # We serialize the metadata to a string to take advantage of Pydantic's field serializer,
+    # then load it back up as a regular Python object so OGR can set the metadata.
+    dst_ds.SetMetadata(json.loads(metadata_out.model_dump_json()))
+
+    dst_ds = None
+    src_ds = None
