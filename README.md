@@ -16,6 +16,101 @@ The **APEX Geospatial Explorer** includes functionality to display dataset stati
 
 ---
 
+## APEX Geospatial Processing Pipeline
+
+The APEX workflow consists of two complementary repositories:
+
+1. **apex-convert-boundaries**  
+   Prepares hierarchical boundary datasets.
+
+2. **apex-build-statistics**  
+   Generates raster coverage statistics using those prepared boundaries.
+
+Together they form the complete geospatial processing pipeline.
+
+```mermaid
+flowchart LR
+
+A[Source Boundary Datasets<br>GAUL / NUTS / Natura2000] 
+--> B[apex-convert-boundaries<br>Standardise and enrich boundaries]
+
+B --> C[APEX Boundary Dataset<br>FlatGeobuf + hierarchical metadata]
+
+C --> D[apex-build-statistics<br>Raster summarisation engine]
+
+E[Raster Coverage Datasets<br>WorldCover / WorldSoils / others]
+--> D
+
+D --> F[Coverage Statistics Outputs<br>Area-weighted summaries<br>per region and coverage]
+```
+
+### Step 1 — Boundary Preparation
+
+`apex-convert-boundaries` converts raw boundary datasets into a standardised format required by the APEX processing pipeline.
+
+Key tasks include:
+
+- geometry cleaning
+- CRS standardisation
+- hierarchy generation
+- attribute normalisation
+- area calculation
+
+Outputs include:
+
+- **FlatGeobuf boundary datasets**
+- hierarchical metadata fields
+- region identifiers required by downstream tools
+
+---
+
+### Step 2 — Raster Coverage Statistics
+
+`apex-build-statistics` consumes the prepared boundary datasets and intersects them with raster coverage datasets.
+
+Examples of supported coverages:
+
+- ESA **WorldCover**
+- Global **Soil property datasets**
+- other environmental raster layers
+
+The tool:
+
+1. identifies raster tiles intersecting each region
+2. processes raster blocks efficiently
+3. classifies pixel values into bins
+4. computes **area-weighted statistics**
+
+---
+
+### Final Outputs
+
+The final products are **FlatGeobuf datasets containing raster statistics per region**, suitable for:
+
+- dashboards
+- spatial analysis
+- data publication
+- API delivery
+
+Example outputs:
+
+```
+stats.worldcover.boundaries.epsg4326.level00.fgb
+stats.worldcover.boundaries.epsg4326.level01.fgb
+stats.worldcover.boundaries.epsg4326.level02.fgb
+```
+
+---
+
+### Repository Roles
+
+| Repository | Role |
+|---|---|
+| **apex-convert-boundaries** | Prepares hierarchical boundary datasets |
+| **apex-build-statistics** | Generates raster statistics from coverage datasets |
+
+---
+
 ## Features
 
 - Raster–vector intersection using **Rasterio**, **GeoPandas**, and **Shapely**
