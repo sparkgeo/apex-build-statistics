@@ -79,7 +79,7 @@ build-statistics process boundaries.fgb worldcover -o output/
 
 ## Input Data
 
-Boundary datasets must contain APEX attributes used by the processing pipeline.
+Boundary datasets must contain APEX attributes used by the processing pipeline.  These can be prepared using the scripts in the **APEX-convert-boundaries** repository.  The structure of these datasets comprises:
 
 | Field | Description |
 |------|-------------|
