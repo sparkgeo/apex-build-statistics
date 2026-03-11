@@ -15,7 +15,6 @@ Generate **area-weighted statistics from raster coverages for APEX boundary data
 The **APEX Geospatial Explorer** includes functionality to display dataset statistics based on polygon areas, some of which represent hierarchical administrative areas.  This tool prepares statistics files (such as the area of each land-cover class or soil property range per region) by analysing **raster datasets** with vector boundaries prepared using the **APEX-convert-boundaries** scripts.
 
 ---
-
 ## APEX Geospatial Processing Pipeline
 
 The APEX workflow consists of two complementary repositories:
@@ -23,7 +22,7 @@ The APEX workflow consists of two complementary repositories:
 1. **apex-convert-boundaries**  
    Prepares hierarchical boundary datasets.
 
-2. **apex-build-statistics**  
+2. **apex-build-statistics** (this repo)  
    Generates raster coverage statistics using those prepared boundaries.
 
 Together they form the complete geospatial processing pipeline.
@@ -64,7 +63,7 @@ Outputs include:
 
 ---
 
-### Step 2 — Raster Coverage Statistics
+### Step 2 — Raster Coverage Statistics (this repo)
 
 `apex-build-statistics` consumes the prepared boundary datasets and intersects them with raster coverage datasets.
 
