@@ -110,7 +110,7 @@ stats.worldcover.boundaries.epsg4326.level02.fgb
 
 ---
 
-## Features
+## Features of apex-build-statistics
 
 - Raster–vector intersection using **Rasterio**, **GeoPandas**, and **Shapely**
 - Area-weighted raster statistics per polygon
