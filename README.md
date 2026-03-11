@@ -1,20 +1,31 @@
 # APEX Build Statistics
 
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Status](https://img.shields.io/badge/status-active-success)
+
 Generate **area-weighted statistics from raster coverages for APEX boundary datasets** for use in the **APEX Geospatial Explorer**
 
-`apex-build-statistics` intersects polygon boundaries with raster datasets (e.g. land cover or soil datasets) and computes aggregated statistics for each region. Results are exported as **FlatGeobuf (FGB)** datasets with metadata suitable for downstream visualisation and analysis.
+`apex-build-statistics` intersects polygon boundaries with raster datasets (such as land cover or soil products) and computes aggregated statistics for each region. Results are exported as **FlatGeobuf (FGB)** datasets with metadata for efficient downstream analysis and visualisation.
+
+---
+
+## Overview
+
+The **APEX Geospatial Explorer** includes functionality to display dataset statistics based on polygon areas, some of which represent hierarchical administrative areas.  This tool prepares statistics files (such as the area of each land-cover class or soil property range per region) by analysing **raster datasets** with vector boundaries prepared using the **APEX-convert-boundaries** scripts.
 
 ---
 
 ## Features
 
 - Raster–vector intersection using **Rasterio**, **GeoPandas**, and **Shapely**
-- Area-weighted raster statistics by polygon
+- Area-weighted raster statistics per polygon
 - Support for multiple raster coverages
-- Efficient block-based raster processing
-- Command-line interface with progress output
+- Efficient **block-based raster processing**
+- Automatic tiling of large raster datasets
+- CLI interface with progress reporting
 - Hierarchical outputs by **APEX level**
-- FlatGeobuf outputs optimised for large datasets
+- **FlatGeobuf outputs** optimised for large datasets
 
 ---
 
@@ -26,6 +37,7 @@ Generate **area-weighted statistics from raster coverages for APEX boundary data
 - GDAL / OGR
 - Rasterio
 - GeoPandas
+- NumPy
 
 ### Install from Source
 
@@ -35,7 +47,7 @@ cd apex-build-statistics
 pip install -e .
 ```
 
-For development:
+For development dependencies:
 
 ```bash
 pip install -e ".[dev]"
@@ -45,13 +57,13 @@ pip install -e ".[dev]"
 
 ## Quick Start
 
-List available raster coverages:
+### List Available Raster Coverages
 
 ```bash
 build-statistics coverages
 ```
 
-Process a boundary dataset:
+### Process a Boundary Dataset
 
 ```bash
 build-statistics process boundaries.fgb worldcover
@@ -67,7 +79,7 @@ build-statistics process boundaries.fgb worldcover -o output/
 
 ## Input Data
 
-Input boundary datasets must contain APEX attributes:
+Boundary datasets must contain APEX attributes used by the processing pipeline.
 
 | Field | Description |
 |------|-------------|
@@ -77,7 +89,7 @@ Input boundary datasets must contain APEX attributes:
 | `apex:children` | Child region references |
 | `apex:total_area` | Polygon area |
 
-Supported formats include any GDAL-supported vector format, for example:
+Supported formats include any GDAL-compatible vector format:
 
 - FlatGeobuf
 - GeoPackage
@@ -88,7 +100,7 @@ Supported formats include any GDAL-supported vector format, for example:
 
 ## Output
 
-Results are written as **FlatGeobuf datasets**, grouped by hierarchy level.
+Results are written as **FlatGeobuf datasets** grouped by hierarchy level.
 
 Example outputs:
 
@@ -100,12 +112,12 @@ stats.worldcover.boundaries.epsg4326.level02.fgb
 
 Each output dataset contains:
 
-- input geometry
-- original APEX attributes
-- statistics columns for each raster bin
-- coverage metadata
+- Input geometry
+- Original APEX attributes
+- Statistic columns for each raster bin
+- Metadata describing the coverage
 
-FGB files can then be configured as statistics layers in the Geospatial Explorer using the Configuration Builder tool.
+These outputs are optimised for downstream visualisation tools and large dataset handling.
 
 ---
 
@@ -122,9 +134,39 @@ Additional coverages can be added easily.
 
 ---
 
+## Processing Pipeline
+
+High-level workflow:
+
+```
+Boundary polygons
+        │
+        ▼
+Identify intersecting raster tiles
+        │
+        ▼
+Reproject polygons to raster CRS
+        │
+        ▼
+Process raster blocks intersecting polygons
+        │
+        ▼
+Classify pixel values into bins
+        │
+        ▼
+Aggregate statistics by polygon
+        │
+        ▼
+Export results to FlatGeobuf
+```
+
+This block-based approach allows efficient processing of very large raster datasets.
+
+---
+
 ## Adding a New Coverage
 
-Create a new class in:
+To add a new raster dataset, create a coverage class in:
 
 ```
 src/build_statistics/coverages/
@@ -150,27 +192,31 @@ class ExampleCoverage(BaseCoverageClass):
         ...
 ```
 
-New coverages are automatically registered and available via the CLI.
+New coverages are automatically registered and available through the CLI.
 
 ---
 
-## Processing Pipeline
+## Repository Structure
 
-High-level workflow:
-
-1. Load boundary polygons
-2. Identify intersecting raster tiles
-3. Reproject polygons to raster CRS
-4. Process raster blocks intersecting geometries
-5. Classify pixel values into bins
-6. Aggregate statistics by polygon
-7. Export results to FlatGeobuf
+```
+src/build_statistics/
+│
+├── cli.py             # CLI entrypoint
+├── process.py         # Core processing pipeline
+├── models.py          # Coverage definitions and metadata
+├── utils.py           # Helper utilities
+├── spinner.py         # CLI progress indicators
+├── exceptions.py      # Custom error types
+└── coverages/
+    ├── worldcover.py
+    └── worldsoils.py
+```
 
 ---
 
 ## Development
 
-Run formatting and checks:
+Run formatting and linting:
 
 ```bash
 pre-commit run --all-files
@@ -184,6 +230,27 @@ pip install -e ".[dev]"
 
 ---
 
+## Contributing
+
+Contributions are welcome.
+
+Typical workflow:
+
+1. Fork the repository
+2. Create a feature branch
+3. Add tests or documentation
+4. Submit a pull request
+
+---
+
 ## License
 
 This project is licensed under the terms of the license included in the repository.
+
+---
+
+## Acknowledgements
+
+- APEX geospatial boundary datasets
+- ESA WorldCover
+- Open-source geospatial Python ecosystem (Rasterio, GeoPandas, GDAL)
