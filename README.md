@@ -1,6 +1,6 @@
 # APEX Build Statistics
 
-Generate **area-weighted statistics from raster coverages for APEX boundary datasets**.
+Generate **area-weighted statistics from raster coverages for APEX boundary datasets** for use in the **APEX Geospatial Explorer**
 
 `apex-build-statistics` intersects polygon boundaries with raster datasets (e.g. land cover or soil datasets) and computes aggregated statistics for each region. Results are exported as **FlatGeobuf (FGB)** datasets with metadata suitable for downstream visualisation and analysis.
 
@@ -104,6 +104,8 @@ Each output dataset contains:
 - original APEX attributes
 - statistics columns for each raster bin
 - coverage metadata
+
+FGB files can then be configured as statistics layers in the Geospatial Explorer using the Configuration Builder tool.
 
 ---
 
